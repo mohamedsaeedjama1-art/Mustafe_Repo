@@ -1,11 +1,16 @@
+
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 // Generate JWT
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  });
+const generateToken = (id, role) => {
+  return jwt.sign(
+    { id, role },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    }
+  );
 };
 
 // @desc    Register new user
@@ -13,10 +18,10 @@ const generateToken = (id) => {
 // @access  Public
 const register = async (req, res) => {
   try {
-    const { fullName, email, phone, password, confirmPassword } = req.body;
+    const { fullName, email, phone, password, confirmPassword,role } = req.body;
 
     // Validate required fields
-    if (!fullName || !email || !phone || !password || !confirmPassword) {
+    if (!fullName || !email || !phone || !password || !confirmPassword ) {
       return res.status(400).json({
         success: false,
         message: 'Please provide all required fields',
@@ -32,7 +37,10 @@ const register = async (req, res) => {
     }
 
     // Check duplicate email
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const existingUser = await User.findOne({
+      email: email.toLowerCase(),
+    });
+
     if (existingUser) {
       return res.status(400).json({
         success: false,
@@ -40,11 +48,12 @@ const register = async (req, res) => {
       });
     }
 
-    // Create user
+    // Create user (role defaults to user)
     const user = await User.create({
       fullName,
       email: email.toLowerCase(),
       phone,
+      role,
       password,
     });
 
@@ -56,11 +65,13 @@ const register = async (req, res) => {
         fullName: user.fullName,
         email: user.email,
         phone: user.phone,
-        token: generateToken(user._id),
+        role: user.role,
+        token: generateToken(user._id, user.role),
       },
     });
   } catch (error) {
     console.error('Register error:', error.message);
+
     res.status(500).json({
       success: false,
       message: 'Server error during registration',
@@ -82,9 +93,9 @@ const login = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select(
-      '+password'
-    );
+    const user = await User.findOne({
+      email: email.toLowerCase(),
+    }).select('+password');
 
     if (!user) {
       return res.status(401).json({
@@ -98,6 +109,7 @@ const login = async (req, res) => {
       const minutesLeft = Math.ceil(
         (user.lockUntil - Date.now()) / (1000 * 60)
       );
+
       return res.status(423).json({
         success: false,
         message: `Account is temporarily locked. Try again in ${minutesLeft} minute(s).`,
@@ -108,13 +120,12 @@ const login = async (req, res) => {
     const isMatch = await user.comparePassword(password);
 
     if (!isMatch) {
-      // Increment failed attempts
       user.failedLoginAttempts += 1;
 
       // Lock after 5 failed attempts
       if (user.failedLoginAttempts >= 5) {
-        user.lockUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 min
-        user.failedLoginAttempts = 0; // reset counter after locking
+        user.lockUntil = new Date(Date.now() + 15 * 60 * 1000);
+        user.failedLoginAttempts = 0;
       }
 
       await user.save();
@@ -125,9 +136,10 @@ const login = async (req, res) => {
       });
     }
 
-    // Success — reset counters
+    // Reset login attempts after successful login
     user.failedLoginAttempts = 0;
     user.lockUntil = null;
+
     await user.save();
 
     res.status(200).json({
@@ -138,11 +150,13 @@ const login = async (req, res) => {
         fullName: user.fullName,
         email: user.email,
         phone: user.phone,
-        token: generateToken(user._id),
+        role: user.role,
+        token: generateToken(user._id, user.role),
       },
     });
   } catch (error) {
     console.error('Login error:', error.message);
+
     res.status(500).json({
       success: false,
       message: 'Server error during login',
