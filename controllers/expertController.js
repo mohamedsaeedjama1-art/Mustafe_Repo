@@ -14,11 +14,11 @@ const getExperts = async (req, res) => {
     }
 
     // Filter by availability
-    if (available === 'true') {
-      filter.isAvailable = true;
-    } else if (available === 'false') {
-      filter.isAvailable = false;
-    }
+    // if (available === 'true') {
+    //   filter.isAvailable = true;
+    // } else if (available === 'false') {
+    //   filter.isAvailable = false;
+    // }
 
     // Search (name, title, specialization)
     if (search) {

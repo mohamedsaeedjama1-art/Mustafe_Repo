@@ -40,10 +40,10 @@ const expertSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
-    isAvailable: {
-      type: Boolean,
-      default: true,
-    },
+    // isAvailable: {
+    //   type: Boolean,
+    //   default: true,
+    // },
   },
   { timestamps: true }
 );
