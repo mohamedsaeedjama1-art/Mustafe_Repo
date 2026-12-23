@@ -10,7 +10,9 @@ const departmentRoutes = require('./routes/departmentRoutes');
 const universityRoutes = require('./routes/universityRoutes');
 const savedFacultyRoutes = require('./routes/savedFacultyRoutes');
 const userRoutes = require('./routes/userRoutes');
-const assessmentRoutes = require('./routes/assessmentRoutes'); // ← KAN KU DAR
+const assessmentRoutes = require('./routes/assessmentRoutes'); 
+const expertRoutes = require('./routes/expertRoutes');
+
 
 dotenv.config();
 connectDB();
@@ -37,7 +39,9 @@ app.use('/api/departments', departmentRoutes);
 app.use('/api/universities', universityRoutes);
 app.use('/api/saved-faculties', savedFacultyRoutes);
 app.use('/api/users', userRoutes);
-app.use('/api/assessments', assessmentRoutes); // ← KAN KU DAR
+app.use('/api/assessments', assessmentRoutes); 
+app.use('/api/experts', expertRoutes);
+// ← KAN KU DAR
 
 // 404 handler — DHAMAAN routes-ka ka dib
 app.use((req, res) => {
